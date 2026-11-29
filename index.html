@@ -28,6 +28,13 @@ html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,-apple-system,Ar
 .jh92-err{min-height:18px;color:#B3001B;font-size:12.5px;margin-top:10px;line-height:1.4}
 .jh92-attente{font-size:13.5px;color:#3A3D42;padding:14px 0 6px;text-align:center}
 .jh92-pied{margin-top:12px;font-size:11.5px;color:#5B5E63;line-height:1.45;border-top:1px solid #E3E4E6;padding-top:10px}
+/* V97 : double authentification par application (TOTP) */
+.mfa-texte{font-size:13px;color:#3A3D42;line-height:1.5;margin:0 0 10px}
+.mfa-qr{display:flex;justify-content:center;margin:6px 0 8px}
+.mfa-qr img{width:180px;height:180px;background:#fff;border:1px solid #E3E4E6;padding:6px}
+.mfa-secret{font-family:Consolas,monospace;font-size:12.5px;text-align:center;word-break:break-all;color:#1A1A1A;background:#F4F5F6;padding:6px 8px;border-radius:2px;margin-bottom:6px;user-select:all}
+.jh92-carte input.mfa-code{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #C9CBCF;border-radius:2px;font-size:22px;letter-spacing:8px;text-align:center;font-family:Consolas,monospace}
+.mfa-annuler{display:block;margin:10px auto 0;background:none;border:0;color:#5B5E63;font-size:12.5px;text-decoration:underline;cursor:pointer}
 </style>
 </head>
 <body>
@@ -64,6 +71,22 @@ html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,-apple-system,Ar
     <div class="jh92-attente" id="lnAttente">Ouverture…</div>
     <div class="jh92-err" id="lnErr" role="alert"></div>
     <div class="jh92-pied">Mot de passe oublié ? Demande à un administrateur de le remettre à zéro.</div>
+  </form>
+  <form class="jh92-carte" id="mfaForm" autocomplete="off" novalidate style="display:none">
+    <h1>Double authentification</h1>
+    <div class="jh92-sous" id="mfaSous">Code de ton application d'authentification</div>
+    <div id="mfaInscription" style="display:none">
+      <p class="mfa-texte">Première connexion avec la double authentification. Ouvre Google Authenticator, Microsoft Authenticator ou une application semblable sur ton cellulaire, puis scanne ce code :</p>
+      <div class="mfa-qr"><img id="mfaQr" alt="Code QR à scanner"></div>
+      <p class="mfa-texte">Si tu ne peux pas scanner, entre cette clé à la main :</p>
+      <div class="mfa-secret" id="mfaSecret"></div>
+    </div>
+    <label for="mfaCode">Code à 6 chiffres affiché dans l'application</label>
+    <input type="text" class="mfa-code" id="mfaCode" inputmode="numeric" autocomplete="one-time-code" maxlength="6" pattern="[0-9]{6}">
+    <button type="submit" class="jh92-btn" id="mfaGo">Valider</button>
+    <div class="jh92-err" id="mfaErr" role="alert"></div>
+    <button type="button" class="mfa-annuler" id="mfaAnnuler">Annuler et revenir à la connexion</button>
+    <div class="jh92-pied">Cellulaire perdu ou changé ? Un administrateur peut retirer ton facteur dans Supabase (Authentication › Users), puis tu le réinscris à la prochaine connexion.</div>
   </form>
 </div>
 <script>
@@ -112,9 +135,9 @@ html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,-apple-system,Ar
     } catch (e) { }
     return o;
   }
-  async function authPost(chemin, corps) {
+  async function authPost(chemin, corps, jeton, methode) {
     var r;
-    try { r = await fetch(CFG.url + '/auth/v1/' + chemin, { method: 'POST', cache: 'no-store', headers: { apikey: CFG.cle, Authorization: 'Bearer ' + CFG.cle, 'Content-Type': 'application/json' }, body: JSON.stringify(corps) }); }
+    try { r = await fetch(CFG.url + '/auth/v1/' + chemin, { method: methode || 'POST', cache: 'no-store', headers: { apikey: CFG.cle, Authorization: 'Bearer ' + (jeton || CFG.cle), 'Content-Type': 'application/json' }, body: corps === undefined ? undefined : JSON.stringify(corps) }); }
     catch (e) { var x = new Error('Supabase est injoignable : vérifie la connexion Internet.'); x.reseau = true; throw x; }
     var j = null; try { j = await r.json(); } catch (e) { }
     if (!r.ok) { var y = new Error((j && (j.error_description || j.msg || j.message || j.error)) || ('erreur ' + r.status)); y.status = r.status; y.code = j && (j.error_code || j.error || j.code); throw y; }
@@ -181,9 +204,86 @@ html,body{margin:0;height:100%;font-family:"Segoe UI",system-ui,-apple-system,Ar
     attente('Ouverture du logiciel…');
     setTimeout(function () { document.open(); document.write(html); document.close(); }, 0);
   }
+  /* V97 : double authentification par application (TOTP). Le logiciel ne s'ouvre qu'avec une session de niveau aal2.
+     Première fois : inscription (code QR) ; ensuite : code à 6 chiffres à chaque nouvelle connexion. */
+  function niveau(jeton) {
+    try {
+      var p = String(jeton || '').split('.')[1].replace(/-/g, '+').replace(/_/g, '/'); while (p.length % 4) p += '=';
+      return JSON.parse(atob(p)).aal || 'aal1';
+    } catch (e) { return 'aal1'; }
+  }
+  function imageQr(q) {   // Supabase renvoie « data:image/svg+xml;utf-8,<svg…> » non encodé : un « # » couperait l'image
+    q = String(q || ''); var i = q.indexOf(',');
+    if (/^data:image\/svg\+xml/i.test(q) && i > 0 && q.charAt(i + 1) === '<') return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(q.slice(i + 1));
+    return q;
+  }
+  function annulee() { var e = new Error(''); e.annule = true; return e; }
+  function demanderCode(s, idFacteur, totp) {
+    return new Promise(function (ok, ko) {
+      var f = $('mfaForm'), c = $('mfaCode'), b = $('mfaGo');
+      $('lnForm').style.display = 'none'; f.style.display = ''; $('mfaErr').textContent = ''; c.value = '';
+      $('mfaInscription').style.display = totp ? '' : 'none';
+      $('mfaSous').textContent = totp ? 'Inscription de ton cellulaire' : 'Code de ton application d\'authentification';
+      if (totp) { $('mfaQr').src = imageQr(totp.qr_code); $('mfaSecret').textContent = totp.secret || ''; }
+      setTimeout(function () { c.focus(); }, 50);
+      function fermer() { f.onsubmit = null; $('mfaAnnuler').onclick = null; f.style.display = 'none'; $('lnForm').style.display = ''; $('mfaQr').removeAttribute('src'); $('mfaSecret').textContent = ''; }
+      $('mfaAnnuler').onclick = function () { fermer(); ko(annulee()); };
+      f.onsubmit = async function (ev) {
+        ev.preventDefault();
+        var code = String(c.value || '').replace(/\D/g, '');
+        if (code.length !== 6) { $('mfaErr').textContent = 'Entre les 6 chiffres affichés dans l\'application.'; c.focus(); return; }
+        b.disabled = true; $('mfaErr').textContent = '';
+        try {
+          var ch = await authPost('factors/' + encodeURIComponent(idFacteur) + '/challenge', {}, s.access_token);
+          var j = await authPost('factors/' + encodeURIComponent(idFacteur) + '/verify', { challenge_id: ch.id, code: code }, s.access_token);
+          fermer(); ok(poserSes(j, s.reste, s.t, s.email));
+        } catch (e) {
+          c.value = '';
+          if (e.reseau) $('mfaErr').textContent = e.message;
+          else if (e.status === 401 && !/code|mfa|factor/i.test(e.message || '')) { fermer(); var x = new Error('Ta session a expiré. Reconnecte-toi.'); x.session = true; ko(x); return; }
+          else {
+            // La page a pu être ouverte ailleurs pendant l'inscription : ce facteur a alors été remplacé ou supprimé,
+            // et tous les codes seraient refusés. On vérifie et, au besoin, on recommence l'étape automatiquement.
+            var perdu = false;
+            try {
+              var u = await authPost('user', undefined, s.access_token, 'GET');
+              perdu = !(u && u.factors || []).some(function (f) { return f.id === idFacteur && (totp ? f.status !== 'verified' : f.status === 'verified'); });
+            } catch (e2) { }
+            if (perdu) { fermer(); var r = new Error(''); r.refaire = true; ko(r); return; }
+            $('mfaErr').textContent = 'Code refusé. Attends le prochain code dans l\'application et réessaie.';
+          }
+          c.focus();
+        } finally { b.disabled = false; }
+      };
+    });
+  }
+  async function etapeMfa(s) {
+    for (var essai = 0; ; essai++) {
+      try { return await etapeMfaUneFois(s, essai > 0); }
+      catch (e) { if (!e.refaire || essai >= 3) throw e; }
+    }
+  }
+  async function etapeMfaUneFois(s, refait) {
+    if (niveau(s.access_token) === 'aal2') return s;
+    var u;
+    try { u = await authPost('user', undefined, s.access_token, 'GET'); }
+    catch (e) { if (e.reseau) throw e; var x = new Error('Ta session a expiré. Reconnecte-toi.'); x.session = true; throw x; }
+    var L = (u && u.factors || []).filter(function (f) { return f.factor_type === 'totp'; });
+    var bon = L.filter(function (f) { return f.status === 'verified'; })[0];
+    if (bon) return await demanderCode(s, bon.id, null);
+    for (var i = 0; i < L.length; i++) { try { await authPost('factors/' + encodeURIComponent(L[i].id), undefined, s.access_token, 'DELETE'); } catch (e) { } }   // inscription commencée puis abandonnée
+    attente('Préparation de la double authentification…');
+    var n = await authPost('factors', { factor_type: 'totp', friendly_name: 'JH Estimation Pro ' + new Date().toISOString().replace(/\D/g, '').slice(0, 14), issuer: 'JH Estimation Pro' }, s.access_token);
+    attente('');
+    var p = demanderCode(s, n.id, n.totp);
+    if (refait) $('mfaErr').textContent = 'La page était ouverte ailleurs : voici un nouveau code QR. Supprime l\'ancienne entrée « JH Estimation Pro » de ton application, puis scanne celui-ci.';
+    return await p;
+  }
+
   async function partir(s) {
-    try { await charger(s); }
+    try { s = await etapeMfa(s); await charger(s); }
     catch (e) {
+      if (e.annule) { oublierSes(); montrer(''); return; }
       if (e.session) { oublierSes(); montrer(e.message); return; }
       if (e.acces) { oublierSes(); }
       montrer(e.message || String(e));
