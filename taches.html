@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; font-src data:; connect-src https://*.supabase.co http://127.0.0.1:* http://localhost:*; base-uri 'none'; form-action 'none'">
+<title>Tâches partagées</title>
+<style>
+html,body{margin:0}
+body{background:#F4F4F5;color:#211F1F;font:15px/1.5 "Mona Sans","Kumbh Sans","Segoe UI",system-ui,-apple-system,Arial,sans-serif;-webkit-text-size-adjust:100%}
+*{box-sizing:border-box}
+button,input,textarea{font:inherit;color:inherit}
+.haut{background:#211F1F;color:#fff;border-bottom:4px solid #E50E29}
+.haut .in{max-width:900px;margin:0 auto;padding:12px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.logo{font-family:"Kumbh Sans","Mona Sans",Arial,sans-serif;font-weight:800;letter-spacing:.04em;font-size:15px;border:2px solid #fff;padding:3px 8px;white-space:nowrap}
+.titre{flex:1;min-width:200px}.titre b{display:block;font-size:17px;line-height:1.3}.titre small{display:block;color:#D4D4D8;font-size:12.5px}
+.page{max-width:900px;margin:0 auto;padding:12px 16px 50px}
+.bt{display:inline-flex;align-items:center;gap:6px;border:1px solid #211F1F;background:#fff;color:#211F1F;border-radius:0;padding:7px 14px;font-weight:600;font-size:14px;cursor:pointer;min-height:38px}
+.bt:hover{background:#F4F4F5}.bt:focus-visible,.ck:focus-visible,.bulle:focus-visible,h2 button:focus-visible{outline:3px solid #E50E29;outline-offset:2px}
+.bt.pri{background:#E50E29;border-color:#E50E29;color:#fff}.bt.pri:hover{background:#C40C23}
+.bt.cl{border-color:#fff;background:transparent;color:#fff}.bt.cl:hover{background:rgba(255,255,255,.12)}
+.bt[disabled]{opacity:.55;cursor:default}
+.bloc{background:#fff;border:1px solid #D4D4D8;padding:12px 14px;margin:0 0 12px}
+.msg{max-width:620px;margin:40px auto;background:#fff;border:1px solid #D4D4D8;border-left:4px solid #E50E29;padding:20px 22px}
+.msg h1{font-size:19px;margin:0 0 8px;font-family:"Kumbh Sans","Mona Sans",Arial,sans-serif}
+.qui{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.qui input{border:1px solid #71717A;border-radius:0;padding:7px 9px;min-height:38px;width:min(260px,100%);background:#fff}
+.muet{color:#52525B;font-size:13px}
+.apercu{background:#FEF3C7;border:1px solid #F59E0B;color:#713F12;padding:8px 12px;margin:0 0 12px;font-size:13.5px}
+.erreur{background:#FEF2F2;border:1px solid #FCA5A5;color:#7F1D1D;padding:8px 12px;margin:0 0 12px;font-size:13.5px}
+.ok{background:#ECFDF3;border:1px solid #86EFAC;color:#14532D;padding:8px 12px;margin:8px 0 0;font-size:13.5px}
+.dem .g{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-top:8px}
+.dem label{display:block;font-size:12.5px;font-weight:700;color:#3F3F46}
+.dem input,.dem textarea,.comf textarea{width:100%;border:1px solid #71717A;border-radius:0;padding:7px 9px;background:#fff;min-height:38px}
+.req{color:#B91C1C}
+.outils{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin:0 0 10px}
+.outils .d{margin-left:auto}
+section.sec{background:#fff;border:1px solid #D4D4D8;margin:0 0 12px}
+section.sec h2{margin:0;font-size:15px;font-family:"Kumbh Sans","Mona Sans",Arial,sans-serif;border-bottom:1px solid #E4E4E7}
+section.sec h2 button{all:unset;cursor:pointer;display:flex;align-items:center;gap:8px;width:100%;padding:10px 14px;box-sizing:border-box}
+section.sec h2 .n{color:#71717A;font-weight:500;font-size:12.5px}
+section.sec h2 .fl{display:inline-block;width:0;height:0;border-left:5px solid transparent;border-right:5px solid transparent;border-top:7px solid #211F1F;transition:transform .15s}
+section.sec.plie h2 .fl{transform:rotate(-90deg)}section.sec.plie .corps{display:none}
+.t{display:flex;gap:10px;align-items:flex-start;padding:9px 14px;border-bottom:1px solid #F4F4F5}
+.t:last-child{border-bottom:0}
+.sous{margin-left:28px;border-left:2px solid #E4E4E7}
+.ck{flex:none;width:22px;height:22px;border:2px solid #71717A;border-radius:50%;background:#fff;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;padding:0;margin-top:1px}
+.ck svg{width:12px;height:12px;opacity:0}.ck:hover svg{opacity:.35}
+.fait>.ck{background:#211F1F;border-color:#211F1F}.fait>.ck svg{opacity:1}
+.ck[disabled]{cursor:default}.ck[disabled]:hover svg{opacity:0}.fait>.ck[disabled] svg{opacity:1}
+.bd{flex:1;min-width:0}
+.ti{font-size:15px;overflow-wrap:anywhere}.fait .ti{text-decoration:line-through;color:#71717A}
+.de{color:#52525B;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere;margin-top:2px}
+.me{font-size:12.5px;color:#52525B;margin-top:2px}.me .r{color:#B91C1C;font-weight:700}
+.coms{margin-top:6px}
+.com{font-size:13px;background:#F4F4F5;border-left:3px solid #A1A1AA;padding:5px 8px;margin:4px 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.com b{font-weight:700}.com small{color:#52525B}.com.att{border-left-color:#E50E29}
+.bulle{flex:none;border:1px solid transparent;background:none;cursor:pointer;padding:4px;color:#52525B;min-width:34px;min-height:34px}
+.bulle:hover{border-color:#D4D4D8}.bulle svg{width:18px;height:18px}
+.comf{margin-top:6px}.comf .a{display:flex;gap:8px;margin-top:6px}
+.vide{color:#52525B;padding:12px 14px;font-size:13.5px}
+.journal{font-size:12.5px;color:#3F3F46;margin-top:10px}.journal div{padding:2px 0}
+.pied{color:#52525B;font-size:12px;margin-top:16px}
+@media (max-width:640px){.dem .g{grid-template-columns:1fr}.titre b{font-size:16px}.sous{margin-left:16px}.t{padding:9px 10px}}
+@media print{.haut .bt,.outils,.bulle,.comf,.qui,.dem{display:none!important}body{background:#fff}}
+</style>
+</head>
+<body>
+<header class="haut"><div class="in"><span class="logo" id="logo">EBAX</span><div class="titre" id="titre"><b>Tâches partagées</b><small>Ouverture…</small></div><button type="button" class="bt cl" id="btDem" style="display:none">Demander un compte</button></div></header>
+<main class="page">
+  <div class="msg" id="attente">Ouverture du dossier…</div>
+  <div id="corps" style="display:none">
+    <div class="apercu" id="apercu" style="display:none"><b>Aperçu</b> : c'est ce que voit la personne qui a ce lien. Ici, rien n'est enregistré (cocher et commenter sont fermés).</div>
+    <div id="err" class="erreur" style="display:none" role="alert"></div>
+    <div class="bloc qui" id="qui"></div>
+    <div class="bloc dem" id="dem" style="display:none">
+      <b>Demander un compte</b>
+      <div class="muet">Ta demande va à l'administrateur, qui l'accepte ou la refuse et te répond par courriel.</div>
+      <div class="g"><div><label for="dCourriel">Courriel <span class="req">*</span></label><input id="dCourriel" type="email" autocomplete="email" maxlength="200"></div><div><label for="dNom">Nom</label><input id="dNom" autocomplete="name" maxlength="120"></div><div><label for="dCie">Entreprise</label><input id="dCie" autocomplete="organization" maxlength="200"></div></div>
+      <div style="margin-top:8px"><label for="dMsg">Message (facultatif)</label><input id="dMsg" maxlength="1000"></div>
+      <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><button type="button" class="bt pri" id="dEnv">Envoyer la demande</button><button type="button" class="bt" id="dAnn">Annuler</button></div>
+      <div id="dRes"></div>
+    </div>
+    <div class="outils"><button type="button" class="bt" id="btPlier">Tout plier</button><button type="button" class="bt" id="btFaites"></button><button type="button" class="bt d" id="btMaj">Actualiser</button></div>
+    <div id="liste"></div>
+    <div class="journal" id="journal"></div>
+    <div class="pied" id="pied"></div>
+  </div>
+</main>
+<script>
+/* JH Estimation Pro V96 lot 6 (partage96, 29 nov. 2026) — page publique « Tâches partagées » (lien sans compte ou lien personnel).
+   Ouverte par taches.html#<jeton> (+ &apercu=1 : aperçu depuis le logiciel, rien n'est enregistré). Lit le dossier par la fonction
+   Supabase partage_lire (rôle anonyme, aucun accès aux tables) ; cocher / décocher / commenter par partage_agir (si le lien le permet) ;
+   « Demander un compte » par partage_demander. Jamais effacer, jamais d'autres dossiers, ni prix, ni contacts, ni membres.
+   Le nom tapé la 1re fois est gardé dans ce navigateur (lien personnel : nom déjà connu). Adresse et clé publique Supabase comme
+   signer.html (kupibvsswdxpgvnflmsd / eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1cGlidnNzd2R4cGd2bmZsbXNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0Mjk5MjgsImV4cCI6MjExMTAwNTkyOH0.JcSs4N_bbUe67kBpVVjHx3ALBzGeBTa99y8yTuCv8aU posés par le montage). */
+(function () {
+  'use strict';
+  var PROD = { url: 'https://kupibvsswdxpgvnflmsd.supabase.co', cle: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1cGlidnNzd2R4cGd2bmZsbXNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0Mjk5MjgsImV4cCI6MjExMTAwNTkyOH0.JcSs4N_bbUe67kBpVVjHx3ALBzGeBTa99y8yTuCv8aU' };
+  var BANC = location.protocol.indexOf('http') === 0 && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !!window.JH92_BANC;
+  var CFG = BANC ? { url: location.origin, cle: 'banc-cle-anon' } : PROD;
+  var K_NOM = 'jh96-taches-nom', K_PLI = 'jh96-taches-plis';
+  var $ = function (id) { return document.getElementById(id); };
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function jour(d) { var x = new Date(String(d || '').length === 10 ? d + 'T12:00:00' : d); return isNaN(x) ? '' : x.toLocaleDateString('fr-CA', { year: 'numeric', month: 'long', day: 'numeric' }); }
+  function quand(d) { var x = new Date(d); return isNaN(x) ? '' : x.toLocaleString('fr-CA', { month: 'long', day: 'numeric', hour: '2-digit', minute: '2-digit' }); }
+  function lire(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+  function ecrire(k, v) { try { localStorage.setItem(k, v); } catch (e) { } }
+  var CK = '<svg viewBox="0 0 12 12" aria-hidden="true"><path d="M2 6.3l2.6 2.6L10 3.4" fill="none" stroke="#fff" stroke-width="2"/></svg>';
+  var BUL = '<svg viewBox="0 0 20 20" aria-hidden="true"><path d="M3 4h14v9H8l-4 3v-3H3z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>';
+  var H = String(location.hash || '').replace(/^#/, '');
+  var J = (/^([0-9a-f]{64})/.exec(H) || [])[1] || '';
+  var APERCU = /(^|&)apercu=1(&|$)/.test(H.replace(/^[0-9a-f]{64}/, ''));
+  var D = null, NOM = '', LOCAL = [], VOIR_FAITES = false, OCC = false, PLIS = {};
+  try { PLIS = JSON.parse(lire(K_PLI) || '{}') || {}; } catch (e) { PLIS = {}; }
+  function rpc(nom, corps) {
+    return fetch(CFG.url + '/rest/v1/rpc/' + nom, { method: 'POST', cache: 'no-store', headers: { apikey: CFG.cle, Authorization: 'Bearer ' + CFG.cle, 'Content-Type': 'application/json' }, body: JSON.stringify(corps) })
+      .then(function (r) { return r.text().then(function (t) { var j = null; try { j = t ? JSON.parse(t) : null; } catch (e) { } if (!r.ok) { var x = new Error((j && (j.message || j.msg)) || ('erreur ' + r.status)); x.status = r.status; throw x; } return j; }); });
+  }
+  function message(titre, texte) { $('attente').style.display = ''; $('attente').innerHTML = '<h1>' + esc(titre) + '</h1><div>' + texte + '</div>'; $('corps').style.display = 'none'; $('btDem').style.display = 'none'; }
+  function refus(o) {
+    if (o.raison === 'expire') message('Lien expiré', 'Ce lien a expiré' + (o.expire ? ' le ' + esc(jour(o.expire)) : '') + '. Demande un nouveau lien à la personne qui te l\'a envoyé.');
+    else if (o.raison === 'inactif') message('Lien désactivé', 'Ce lien a été désactivé ou remplacé par un nouveau lien. Demande le nouveau lien à la personne qui te l\'a envoyé.');
+    else message('Lien non valide', 'Ce lien n\'est pas valide. Vérifie que l\'adresse est complète (elle se termine par un long code après <b>#</b>) ; sinon, demande un nouveau lien à la personne qui te l\'a envoyé.');
+  }
+  function erreur(t) { var e = $('err'); if (!t) { e.style.display = 'none'; return; } e.style.display = ''; e.innerHTML = t; }
+  var RAISONS = { trop_vite: 'Trop d\'actions en une minute : attends un peu, puis réessaie.', tache: 'Cette tâche n\'est plus dans le dossier : clique « Actualiser ».', droits: 'Ce lien permet seulement de voir les tâches.', nom: 'Tape ton nom (2 lettres au moins) avant de cocher ou de commenter.', texte: 'Le commentaire est vide.', trop_long: 'Le texte est trop long.', courriel: 'Le courriel n\'est pas valide.' };
+  function peutAgir() { return !APERCU && D && D.droits === 'ecrire'; }
+
+  function demarrer() {
+    if (!BANC && /__SB_/.test(PROD.url + PROD.cle)) { message('Page incomplète', 'Cette page n\'a pas l\'adresse du serveur. Communique avec l\'entreprise qui t\'a envoyé le lien.'); return; }
+    if (!J) { refus({ raison: 'inconnu' }); return; }
+    charger();
+  }
+  function charger(garder) {
+    return rpc('partage_lire', { p_jeton: J }).then(function (o) {
+      if (!o || !o.ok) { refus(o || {}); return; }
+      D = o; if (!garder) LOCAL = [];
+      NOM = D.type === 'personnel' && D.personne ? D.personne : (lire(K_NOM) || '');
+      montrer();
+    }, function (e) { if (D) erreur('Actualisation impossible (' + esc(e.message || e) + ') : vérifie ta connexion Internet.'); else message('Connexion impossible', 'Le dossier n\'a pas pu être lu (' + esc(e.message || e) + '). Vérifie ta connexion Internet, puis recharge la page.'); });
+  }
+  function montrer() {
+    var C = D.contenu || {};
+    document.title = (C.nom || 'Tâches partagées') + ' — ' + (C.entreprise || 'Tâches');
+    $('logo').textContent = String(C.entreprise || 'EBAX').split(/\s+/)[0].toUpperCase();
+    $('titre').innerHTML = '<b>' + esc(C.nom || 'Dossier') + '</b><small>Tâches partagées' + (C.par ? ' par ' + esc(C.par) : '') + (C.entreprise ? ' · ' + esc(C.entreprise) : '') + (D.expire ? ' · lien valide jusqu\'au ' + esc(jour(D.expire)) : '') + '</small>';
+    $('attente').style.display = 'none'; $('corps').style.display = '';
+    $('btDem').style.display = APERCU ? 'none' : '';
+    $('apercu').style.display = APERCU ? '' : 'none';
+    rendreQui();
+    if (!D.publie) { $('liste').innerHTML = '<div class="bloc vide">Le dossier n\'est pas encore prêt. Réessaie dans quelques minutes (« Actualiser »).</div>'; return; }
+    rendre();
+    $('pied').innerHTML = 'Tu vois seulement ce dossier' + (C.entreprise ? ' de ' + esc(C.entreprise) : '') + '. Rien ne peut être effacé ici. Mis à jour le ' + esc(quand(D.publie)) + '.' + (peutAgir() ? ' Ce que tu coches ou commentes est signé « ' + esc(NOM || 'ton nom') + ' (par le lien) ».' : '');
+  }
+  function rendreQui() {
+    var z = $('qui');
+    if (!peutAgir()) { z.innerHTML = '<span class="muet">' + (APERCU ? 'Aperçu : la personne tape son nom ici la 1re fois.' : 'Ce lien permet de voir les tâches seulement.') + '</span>'; return; }
+    if (D.type === 'personnel' && D.personne) { z.innerHTML = 'Tu signes : <b>' + esc(D.personne) + '</b> <span class="muet">(lien personnel)</span>'; return; }
+    if (NOM) { z.innerHTML = 'Tu signes : <b>' + esc(NOM) + '</b> <button type="button" class="bt" id="nomChanger" style="min-height:30px;padding:3px 10px">Changer</button>'; return; }
+    z.innerHTML = '<label for="nomIn">Ton nom (pour signer ce que tu coches ou commentes) :</label> <input id="nomIn" autocomplete="name" maxlength="80"> <button type="button" class="bt pri" id="nomOk">OK</button>';
+  }
+  function etat() {
+    var C = D.contenu || {}; var T = {}; (C.taches || []).forEach(function (t) { T[t.id] = { t: t, fait: !!t.fait, coms: (t.commentaires || []).slice() }; });
+    (D.en_attente || []).concat(LOCAL).forEach(function (a) { var x = T[a.tache]; if (!x) return; if (a.type === 'cocher') x.fait = true; else if (a.type === 'decocher') x.fait = false; else if (a.type === 'commenter') x.coms.push({ nom: a.nom + ' (par le lien)', date: a.cree, texte: a.texte, att: true }); });
+    return T;
+  }
+  var ord = function (a, b) { return (a.ordre || 0) - (b.ordre || 0); };
+  function rendre() {
+    var C = D.contenu || {}; var T = etat(); var enf = {}, rac = {}, nFaites = 0;
+    (C.taches || []).forEach(function (t) { if (t.parent && T[t.parent]) (enf[t.parent] = enf[t.parent] || []).push(t); else (rac[t.section || ''] = rac[t.section || ''] || []).push(t); if (T[t.id].fait) nFaites++; });
+    var secs = [{ id: '', nom: 'Sans section', ordre: -1e9 }].concat((C.sections || []).slice().sort(ord));
+    var agir = peutAgir();
+    function tache(t, prof) {
+      var x = T[t.id]; if (x.fait && !VOIR_FAITES) return '';
+      var en = (enf[t.id] || []).slice().sort(ord).map(function (c) { return tache(c, prof + 1); }).join('');
+      var ech = t.echeance ? '<div class="me">Échéance : <span' + (!x.fait && t.echeance < new Date().toISOString().slice(0, 10) ? ' class="r"' : '') + '>' + esc(jour(t.echeance)) + '</span></div>' : '';
+      var coms = x.coms.length ? '<div class="coms">' + x.coms.map(function (k) { return '<div class="com' + (k.att ? ' att' : '') + '"><b>' + esc(k.nom || '—') + '</b>' + (k.date ? ' <small>· ' + esc(quand(k.date)) + (k.att ? ' · reçu, sera ajouté au dossier' : '') + '</small>' : '') + '<br>' + esc(k.texte) + '</div>'; }).join('') + '</div>' : '';
+      return '<div class="t' + (x.fait ? ' fait' : '') + '" data-id="' + esc(t.id) + '"><button type="button" class="ck" data-ck="1" aria-pressed="' + x.fait + '" aria-label="' + (x.fait ? 'Décocher' : 'Cocher') + ' : ' + esc(t.titre) + '"' + (agir ? '' : ' disabled') + '>' + CK + '</button>' +
+        '<div class="bd"><div class="ti">' + esc(t.titre || '(sans titre)') + '</div>' + (t.description ? '<div class="de">' + esc(t.description) + '</div>' : '') + ech + coms + '<div class="comf" hidden><textarea rows="2" maxlength="2000" aria-label="Commentaire"></textarea><div class="a"><button type="button" class="bt pri" data-env="1">Envoyer</button><button type="button" class="bt" data-ann="1">Annuler</button></div></div></div>' +
+        (agir ? '<button type="button" class="bulle" data-bul="1" title="Commenter" aria-label="Commenter : ' + esc(t.titre) + '">' + BUL + '</button>' : '') + '</div>' + (en ? '<div class="sous">' + en + '</div>' : '');
+    }
+    var h = secs.map(function (s) {
+      var L = (rac[s.id || ''] || []).slice().sort(ord); if (!L.length) return '';
+      var corps = L.map(function (t) { return tache(t, 0); }).join('');
+      var n = L.filter(function (t) { return !T[t.id].fait; }).length;
+      var cle = s.id || '_';
+      return '<section class="sec' + (PLIS[cle] ? ' plie' : '') + '" data-s="' + esc(cle) + '"><h2><button type="button" aria-expanded="' + !PLIS[cle] + '"><span class="fl"></span>' + esc(s.nom || 'Section') + ' <span class="n">' + n + ' à faire</span></button></h2><div class="corps">' + (corps || '<div class="vide">Tout est fait dans cette section.</div>') + '</div></section>';
+    }).join('');
+    $('liste').innerHTML = h || '<div class="bloc vide">Aucune tâche dans ce dossier.</div>';
+    $('btFaites').textContent = VOIR_FAITES ? 'Cacher les tâches faites' : 'Montrer les tâches faites (' + nFaites + ')';
+    $('btFaites').style.display = nFaites ? '' : 'none';
+    var tous = Array.prototype.every.call(document.querySelectorAll('section.sec'), function (s) { return s.classList.contains('plie'); });
+    $('btPlier').textContent = tous ? 'Tout déplier' : 'Tout plier';
+  }
+  function journal(t) { var j = $('journal'); j.insertAdjacentHTML('afterbegin', '<div>' + t + ' · ' + esc(new Date().toLocaleTimeString('fr-CA', { hour: '2-digit', minute: '2-digit' })) + '</div>'); }
+  function nomPret() { if (NOM && NOM.trim().length >= 2) return true; erreur(RAISONS.nom); var i = $('nomIn'); if (i) i.focus(); return false; }
+  function agir(type, id, texte, bouton) {
+    if (!peutAgir() || OCC) return Promise.resolve(false);
+    if (!nomPret()) return Promise.resolve(false);
+    OCC = true; erreur(''); if (bouton) bouton.disabled = true;
+    return rpc('partage_agir', { p_jeton: J, p_type: type, p_tache: id, p_texte: texte || null, p_nom: NOM }).then(function (o) {
+      OCC = false; if (bouton) bouton.disabled = false;
+      if (!o || !o.ok) { if (o && (o.raison === 'inactif' || o.raison === 'expire' || o.raison === 'inconnu')) { refus(o); return false; } erreur(esc(RAISONS[(o && o.raison) || ''] || ('Refusé par le serveur (' + ((o && o.raison) || 'inconnu') + ').'))); return false; }
+      LOCAL.push({ type: type, tache: id, texte: texte || null, nom: o.nom || NOM, cree: o.cree || new Date().toISOString() });
+      var t = ((D.contenu || {}).taches || []).filter(function (x) { return x.id === id; })[0];
+      journal(esc(o.nom || NOM) + ' (par le lien) a ' + (type === 'cocher' ? 'coché' : type === 'decocher' ? 'décoché' : 'commenté') + ' « ' + esc(t ? t.titre : '') + ' »');
+      rendre(); return true;
+    }, function (e) { OCC = false; if (bouton) bouton.disabled = false; erreur('Envoi impossible (' + esc(e.message || e) + ') : vérifie ta connexion Internet et réessaie.'); return false; });
+  }
+  $('liste').addEventListener('click', function (ev) {
+    var h2 = ev.target.closest('section.sec h2 button'); if (h2) { var s = h2.closest('section.sec'); s.classList.toggle('plie'); h2.setAttribute('aria-expanded', String(!s.classList.contains('plie'))); PLIS[s.dataset.s] = s.classList.contains('plie'); ecrire(K_PLI, JSON.stringify(PLIS)); rendre(); return; }
+    var t = ev.target.closest('.t'); if (!t) return; var id = t.dataset.id;
+    if (ev.target.closest('[data-ck]')) { agir(t.classList.contains('fait') ? 'decocher' : 'cocher', id, null, ev.target.closest('[data-ck]')); return; }
+    if (ev.target.closest('[data-bul]')) { if (!nomPret()) return; var f = t.querySelector('.comf'); f.hidden = !f.hidden; if (!f.hidden) f.querySelector('textarea').focus(); return; }
+    if (ev.target.closest('[data-ann]')) { t.querySelector('.comf').hidden = true; return; }
+    if (ev.target.closest('[data-env]')) { var ta = t.querySelector('.comf textarea'); var v = ta.value.trim(); if (!v) { erreur(RAISONS.texte); return; } agir('commenter', id, v, ev.target.closest('[data-env]')); }
+  });
+  $('qui').addEventListener('click', function (ev) {
+    if (ev.target.id === 'nomOk') { var v = ($('nomIn').value || '').replace(/[<>]/g, '').trim().slice(0, 80); if (v.length < 2) { erreur(RAISONS.nom); return; } NOM = v; ecrire(K_NOM, v); erreur(''); rendreQui(); montrer(); }
+    if (ev.target.id === 'nomChanger') { NOM = ''; rendreQui(); var i = $('nomIn'); if (i) { i.value = lire(K_NOM) || ''; i.focus(); } }
+  });
+  $('qui').addEventListener('keydown', function (ev) { if (ev.key === 'Enter' && ev.target.id === 'nomIn') { ev.preventDefault(); $('nomOk').click(); } });
+  $('btFaites').onclick = function () { VOIR_FAITES = !VOIR_FAITES; rendre(); };
+  $('btPlier').onclick = function () { var L = document.querySelectorAll('section.sec'); var tous = Array.prototype.every.call(L, function (s) { return s.classList.contains('plie'); }); Array.prototype.forEach.call(L, function (s) { PLIS[s.dataset.s] = !tous; }); ecrire(K_PLI, JSON.stringify(PLIS)); rendre(); };
+  $('btMaj').onclick = function () { erreur(''); charger(false); };
+  $('btDem').onclick = function () { var d = $('dem'); d.style.display = d.style.display === 'none' ? '' : 'none'; if (d.style.display === '') { if (!$('dNom').value && NOM) $('dNom').value = NOM; $('dCourriel').focus(); } };
+  $('dAnn').onclick = function () { $('dem').style.display = 'none'; };
+  $('dEnv').onclick = function () {
+    var c = ($('dCourriel').value || '').trim(); if (!/^[^@\s<>]+@[^@\s<>]+\.[^@\s<>]+$/.test(c)) { $('dRes').innerHTML = '<div class="erreur" style="margin:8px 0 0">' + esc(RAISONS.courriel) + '</div>'; return; }
+    var b = $('dEnv'); b.disabled = true;
+    rpc('partage_demander', { p_jeton: J, p_courriel: c, p_nom: ($('dNom').value || '').trim() || null, p_compagnie: ($('dCie').value || '').trim() || null, p_message: ($('dMsg').value || '').trim() || null }).then(function (o) {
+      b.disabled = false;
+      if (!o || !o.ok) { if (o && (o.raison === 'inactif' || o.raison === 'expire' || o.raison === 'inconnu')) { refus(o); return; } $('dRes').innerHTML = '<div class="erreur" style="margin:8px 0 0">' + esc(RAISONS[(o && o.raison) || ''] || 'Demande refusée par le serveur.') + '</div>'; return; }
+      $('dRes').innerHTML = '<div class="ok"><b>Demande envoyée.</b> L\'administrateur la reçoit et te répond par courriel.</div>'; b.style.display = 'none';
+      journal('Demande de compte envoyée (' + esc(c) + ')');
+    }, function (e) { b.disabled = false; $('dRes').innerHTML = '<div class="erreur" style="margin:8px 0 0">Envoi impossible (' + esc(e.message || e) + ').</div>'; });
+  };
+  demarrer();
+})();
+</script>
+</body>
+</html>
