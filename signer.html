@@ -29,6 +29,16 @@ body{background:#EEF2F6;font:14px/1.5 "Segoe UI",system-ui,-apple-system,Arial,s
 #sigprint{max-width:820px;margin:14px auto;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:12px 22px}
 @media (max-width:700px){.g3{grid-template-columns:1fr}#contrat,.jsign{margin-left:6px;margin-right:6px;padding:12px}}
 @media print{.noprint,.jtop,.jnote{display:none!important}body{background:#fff}#contrat,#sigprint{border:0;margin:0;max-width:none}}
+/* V96 rhsign96 : document RH à signer (type « rh ») */
+#docrh{max-width:820px;margin:14px auto 0;background:#fff;border:1px solid #CBD5E1;border-radius:8px;padding:18px 22px}
+#docrh h1{font-size:19px;color:#1A3A5C;margin:0 0 10px}
+.rhtab{border-collapse:collapse;margin:0 0 10px;font-size:14px}.rhtab th{text-align:left;font-weight:600;color:#334155;padding:3px 14px 3px 0;vertical-align:top}.rhtab td{padding:3px 0}
+.rhmsg{white-space:pre-wrap;background:#F8FAFC;border-left:3px solid #1A3A5C;padding:8px 12px;margin:8px 0 12px;font-size:14px}
+.rhaide{font-size:12.5px;color:#475569}
+.rhmode{display:flex;gap:16px;flex-wrap:wrap;margin:8px 0 4px;font-size:13px}.rhmode label{display:inline-flex;gap:6px;align-items:center;margin:0}
+#padrh{width:100%;height:150px;border:1px solid #64748B;border-radius:6px;background:#fff;touch-action:none;display:block;cursor:crosshair}
+@media (max-width:700px){#docrh{margin-left:6px;margin-right:6px;padding:12px}}
+@media print{#docrh{border:0;margin:0;max-width:none}#docrh .bt{display:none}}
 </style>
 <style id="cssContrat"></style>
 </head>
@@ -54,6 +64,19 @@ body{background:#EEF2F6;font:14px/1.5 "Segoe UI",system-ui,-apple-system,Arial,s
   <div id="manque" class="err" style="margin-top:6px"></div>
   <button class="bt pri" type="button" id="signer">Signer et envoyer ma réponse</button>
   <div id="fin" style="display:none"></div>
+</section>
+<div id="docrh" style="display:none"></div>
+<section class="jsign noprint" id="reponseRH" style="display:none">
+  <h2>Votre signature</h2>
+  <label><input type="checkbox" id="lurh"> J'ai lu le document et j'en accepte le contenu.</label>
+  <div class="g3"><label>Nom<input type="text" id="nomrh" autocomplete="name"></label></div>
+  <div class="rhmode"><label><input type="radio" name="modrh" value="trace" checked> Signer à la main (souris ou doigt)</label><label><input type="radio" name="modrh" value="tape"> Taper mon nom comme signature</label></div>
+  <div id="taperz" style="display:none;margin:4px 0 6px"><input type="text" id="taperh" placeholder="Tapez votre nom" autocomplete="off" style="width:100%;box-sizing:border-box;border:1px solid #94A3B8;border-radius:6px;padding:7px 8px;font:14px 'Segoe UI',Arial,sans-serif"></div>
+  <canvas id="padrh" aria-label="Zone de signature"></canvas>
+  <div class="padbar"><span id="padrhaide">Signez dans le cadre avec la souris ou le doigt.</span><button type="button" class="bt" id="effacerh" style="margin:0;padding:4px 10px;font-size:12px">Effacer</button></div>
+  <div id="manquerh" class="err" style="margin-top:6px"></div>
+  <button class="bt pri" type="button" id="signerrh">Signer le document</button>
+  <div id="finrh" style="display:none"></div>
 </section>
 <script>
 /* JH Estimation Pro V93 — page publique de signature du contrat (24 nov. 2026).
@@ -99,11 +122,13 @@ body{background:#EEF2F6;font:14px/1.5 "Segoe UI",system-ui,-apple-system,Arial,s
     if (!J) { message('Lien incomplet', 'L\'adresse de cette page doit se terminer par le code du lien reçu par courriel (après <b>#j=</b>). Ouvrez de nouveau le lien du courriel ou copiez l\'adresse au complet.'); return; }
     rpc('externe_lire', { p_jeton: J }).then(function (o) {
       if (!o || !o.ok) { refus(o || {}); return; }
+      if (o.type === 'rh') { C = o.contenu || {}; montrerRH(o); return; }
       if (o.type !== 'signature') { message('Ce lien n\'est pas un contrat', 'Ce lien sert à un certificat de paiement : <a href="certificat.html#j=' + esc(J) + '">ouvrir le certificat de paiement</a>.'); return; }
       C = o.contenu || {}; montrer(o);
     }, function (e) { message('Connexion impossible', 'Le contrat n\'a pas pu être lu (' + esc(e.message || e) + '). Vérifiez votre connexion Internet, puis rechargez la page.'); });
   }
   function refus(o) {
+    if (o.type === 'rh') { refusRH(o); return; }
     if (o.raison === 'repondu') message('Réponse déjà reçue', 'Votre réponse à ce contrat a déjà été reçue' + (o.repondu_le ? ' le ' + esc(new Date(o.repondu_le).toLocaleString('fr-CA')) : '') + '. Merci ! Pour la changer, communiquez avec l\'entreprise.');
     else if (o.raison === 'expire') message('Lien expiré', 'Ce lien a expiré' + (o.expire ? ' le ' + esc(new Date(o.expire).toLocaleDateString('fr-CA')) : '') + '. Demandez un nouveau lien à l\'entreprise qui vous a envoyé le contrat.');
     else if (o.raison === 'annule') message('Lien retiré', 'Ce lien a été retiré par l\'entreprise (un nouveau contrat vous a peut-être été envoyé). Communiquez avec elle au besoin.');
@@ -163,6 +188,89 @@ body{background:#EEF2F6;font:14px/1.5 "Segoe UI",system-ui,-apple-system,Arial,s
     $('fin').style.display = '';
     $('fin').innerHTML = '<div class="okb"><b>Merci ! Votre ' + (R.decision === 'refuse' ? 'réponse' : 'signature') + ' est transmise à ' + esc(C.entreprise || 'l\'entreprise') + '</b> (reçue le ' + esc(new Date((o && o.repondu_le) || Date.now()).toLocaleString('fr-CA')) + '). Vous n\'avez rien à renvoyer.<br>Gardez une copie pour vos dossiers :</div><button class="bt pri" type="button" id="imprimer">Imprimer ou enregistrer en PDF</button>';
     $('imprimer').onclick = function () { window.print(); };
+  }
+
+  /* V96 rhsign96 (5 déc. 2026) : type « rh » = un document RH (offre, politique, entente…) que l'employé lit puis signe.
+     La demande ne contient aucune donnée confidentielle (nom du document, nom de l'employé, lien du document, message, empreinte
+     SHA-256 de la demande = contenu.canon). Signature tracée ou tapée ; même certificat (nom, date, heure, navigateur, empreinte). */
+  var trRH = false, cvR, cxR, modeR = 'trace', OUVDOC = false, ENVR = false;
+  function cacherRH() { ['docrh', 'reponseRH'].forEach(function (i) { $(i).style.display = 'none'; }); }
+  function refusRH(o) {
+    if (o.raison === 'repondu') message('Signature déjà reçue', 'Votre signature de ce document a déjà été reçue' + (o.repondu_le ? ' le ' + esc(new Date(o.repondu_le).toLocaleString('fr-CA')) : '') + '. Merci ! Pour toute question, communiquez avec l\'entreprise.');
+    else if (o.raison === 'expire') message('Lien expiré', 'Ce lien a expiré' + (o.expire ? ' le ' + esc(new Date(o.expire).toLocaleDateString('fr-CA')) : '') + '. Demandez un nouveau lien à l\'entreprise qui vous a demandé de signer le document.');
+    else if (o.raison === 'annule') message('Lien retiré', 'Ce lien a été retiré par l\'entreprise (un nouveau lien vous a peut-être été envoyé). Communiquez avec elle au besoin.');
+    else message('Lien non valide', 'Ce lien n\'est pas valide. Ouvrez de nouveau le lien du courriel ou copiez l\'adresse au complet ; sinon, demandez un nouveau lien à l\'entreprise.');
+    cacherRH(); document.title = 'Signature d\'un document'; $('haut').innerHTML = '<b>Signature d\'un document</b>';
+  }
+  function montrerRH(o) {
+    var dc = C.document || {}; var lienOk = /^https:\/\/[^\s<>"']+$/i.test(String(dc.lien || ''));
+    document.title = 'Signature d\'un document';
+    $('haut').innerHTML = '<b>' + esc(C.entreprise || 'L\'entreprise') + '</b> vous demande de signer un document<br><span>' + esc(dc.nom || '') + (C.envoyeLe ? ' · envoyé le ' + esc(C.envoyeLe) : '') + (o.expire ? ' · lien valide jusqu\'au ' + esc(new Date(o.expire).toLocaleDateString('fr-CA')) : '') + '</span>';
+    $('docrh').innerHTML = '<h1>Signature d\'un document</h1><table class="rhtab"><tr><th>Document</th><td><b>' + esc(dc.nom || '') + '</b></td></tr><tr><th>Pour</th><td>' + esc(C.employe || '') + '</td></tr>' +
+      (C.echeance ? '<tr><th>À signer d\'ici le</th><td>' + esc(new Date(C.echeance + 'T12:00:00').toLocaleDateString('fr-CA', { year: 'numeric', month: 'long', day: 'numeric' })) + '</td></tr>' : '') + '</table>' +
+      (C.message ? '<div class="rhmsg">' + esc(C.message) + '</div>' : '') +
+      (lienOk ? '<p><a class="bt pri" id="ouvrirDoc" href="' + esc(dc.lien) + '" target="_blank" rel="noopener noreferrer">Ouvrir le document</a> <span class="rhaide">Le document s\'ouvre dans un nouvel onglet : lisez-le au complet avant de signer.</span></p>' : '<p class="err">Le lien du document manque : communiquez avec l\'entreprise avant de signer.</p>');
+    $('docrh').style.display = '';
+    if (lienOk) $('ouvrirDoc').addEventListener('click', function () { OUVDOC = true; });
+    $('note').innerHTML = 'Ouvrez et lisez le document, puis signez au bas de la page. Votre signature est transmise directement à ' + esc(C.entreprise || 'l\'entreprise') + ' : aucun fichier à renvoyer. Empreinte de la demande : <code id="emp">…</code> <span id="empst"></span>';
+    $('note').style.display = ''; $('attente').style.display = 'none'; $('reponseRH').style.display = '';
+    sha(String(C.canon || '')).then(function (h) { EMP = h; $('emp').textContent = h.slice(0, 20) + '…'; var ok = h === C.empreinte; $('empst').textContent = ok ? 'Demande conforme à celle envoyée.' : 'Attention : cette demande ne correspond pas à l\'empreinte envoyée.'; $('empst').className = ok ? 'ok' : 'err'; }, function () { EMP = 'fnv-' + fnv(String(C.canon || '')); });
+    $('nomrh').value = C.employe || '';
+    padRH();
+  }
+  function padRH() {
+    cvR = $('padrh'); cxR = cvR.getContext('2d'); var down = false;
+    function style() { cxR.lineWidth = 2.2; cxR.lineCap = 'round'; cxR.lineJoin = 'round'; cxR.strokeStyle = '#0F172A'; cxR.fillStyle = '#0F172A'; }
+    function taille() { var r = cvR.getBoundingClientRect(), dpr = window.devicePixelRatio || 1, img = trRH && modeR === 'trace' ? cvR.toDataURL() : null; cvR.width = Math.max(1, r.width * dpr); cvR.height = Math.max(1, r.height * dpr); cxR.setTransform(dpr, 0, 0, dpr, 0, 0); style(); if (modeR === 'tape') taper(); else if (img) { var im = new Image(); im.onload = function () { cxR.drawImage(im, 0, 0, r.width, r.height); }; im.src = img; } }
+    window.addEventListener('resize', taille); taille();
+    function pt(e) { var r = cvR.getBoundingClientRect(); return { x: e.clientX - r.left, y: e.clientY - r.top }; }
+    cvR.addEventListener('pointerdown', function (e) { if (modeR !== 'trace') return; down = true; try { cvR.setPointerCapture(e.pointerId); } catch (x) { } var q = pt(e); cxR.beginPath(); cxR.moveTo(q.x, q.y); e.preventDefault(); });
+    cvR.addEventListener('pointermove', function (e) { if (!down) return; var q = pt(e); cxR.lineTo(q.x, q.y); cxR.stroke(); trRH = true; e.preventDefault(); });
+    ['pointerup', 'pointercancel', 'pointerleave'].forEach(function (t) { cvR.addEventListener(t, function () { down = false; }); });
+    $('effacerh').onclick = function () { cxR.clearRect(0, 0, cvR.width, cvR.height); trRH = false; if (modeR === 'tape') $('taperh').value = ''; };
+    $('taperh').oninput = taper;
+    Array.prototype.forEach.call(document.querySelectorAll('input[name=modrh]'), function (r) { r.onchange = function () {
+      modeR = (document.querySelector('input[name=modrh]:checked') || {}).value === 'tape' ? 'tape' : 'trace';
+      cxR.clearRect(0, 0, cvR.width, cvR.height); trRH = false; $('taperz').style.display = modeR === 'tape' ? '' : 'none';
+      cvR.style.cursor = modeR === 'tape' ? 'default' : 'crosshair';
+      $('padrhaide').textContent = modeR === 'tape' ? 'Votre nom tapé devient votre signature (aperçu ci-dessus).' : 'Signez dans le cadre avec la souris ou le doigt.';
+      if (modeR === 'tape') { if (!$('taperh').value) $('taperh').value = $('nomrh').value; taper(); try { $('taperh').focus(); } catch (x) { } }
+    }; });
+  }
+  function taper() {
+    if (!cxR) return; var r = cvR.getBoundingClientRect(); cxR.clearRect(0, 0, cvR.width, cvR.height);
+    var t = $('taperh').value.trim(); trRH = !!t; if (!t) return;
+    cxR.font = 'italic ' + Math.round(Math.min(46, r.height * 0.4)) + 'px "Segoe Script","Brush Script MT","Lucida Handwriting",cursive'; cxR.fillStyle = '#0F172A'; cxR.textBaseline = 'middle';
+    cxR.fillText(t, 16, r.height / 2, Math.max(40, r.width - 32));
+  }
+  /* image réduite (600 px de large au plus) : le certificat reste petit dans le dossier de l'employé */
+  function imageRH() { var k = Math.min(1, 600 / Math.max(1, cvR.width)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(cvR.width * k)); c.height = Math.max(1, Math.round(cvR.height * k)); c.getContext('2d').drawImage(cvR, 0, 0, c.width, c.height); return c.toDataURL('image/png'); }
+  $('signerrh').onclick = function () {
+    if (ENVR || !C) return;
+    var m = [];
+    if (!$('lurh').checked) m.push('la case « J\'ai lu le document »');
+    if ($('nomrh').value.trim().length < 2) m.push('votre nom');
+    if (!trRH) m.push(modeR === 'tape' ? 'votre nom tapé comme signature' : 'votre signature');
+    if (m.length) { $('manquerh').textContent = 'Il manque : ' + m.join(', ') + '.'; return; }
+    $('manquerh').textContent = '';
+    if (!confirm('Signer « ' + ((C.document && C.document.nom) || 'le document') + ' » et envoyer votre signature ?\n\nUne seule signature est possible par lien.')) return;
+    var R = { type: 'jh-rh-reponse', v: 1, enLigne: true, decision: 'signe', lu: true, docOuvert: OUVDOC, document: (C.document && C.document.code) || '', empreinte: EMP || ('fnv-' + fnv(String(C.canon || ''))), empreinteRecue: C.empreinte,
+      signataire: { nom: $('nomrh').value.trim() }, mode: modeR, signature: imageRH(), signeLe: new Date().toISOString(), tz: (window.Intl && Intl.DateTimeFormat().resolvedOptions().timeZone) || '', ua: navigator.userAgent };
+    ENVR = true; $('signerrh').disabled = true; $('signerrh').textContent = 'Envoi…';
+    var rem = function () { ENVR = false; $('signerrh').disabled = false; $('signerrh').textContent = 'Signer le document'; };
+    rpc('externe_repondre', { p_jeton: J, p_reponse: R }).then(function (o) {
+      if (!o || !o.ok) { rem(); if (o && (o.raison === 'repondu' || o.raison === 'expire' || o.raison === 'annule')) { refusRH(o); return; } $('manquerh').textContent = 'Signature refusée par le serveur (' + esc((o && o.raison) || 'inconnu') + ').'; return; }
+      ENVR = false; finiRH(R, o);
+    }, function (e) { rem(); $('manquerh').textContent = 'Envoi impossible (' + (e.message || e) + ') : vérifiez votre connexion Internet et réessayez.'; });
+  };
+  function finiRH(R, o) {
+    Array.prototype.forEach.call(document.querySelectorAll('#reponseRH input,#reponseRH button'), function (e) { if (e.id !== 'imprimerh') e.disabled = true; });
+    $('signerrh').style.display = 'none';
+    $('sigprint').innerHTML = '<h2>Signature électronique</h2><div style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><img src="' + R.signature + '" alt="signature" style="max-height:80px;max-width:280px;border:1px solid #CBD5E1;border-radius:4px"><div style="font-size:12.5px"><b>' + esc(R.signataire.nom) + '</b><br>Document : ' + esc((C.document && C.document.nom) || '') + '<br>Signé le ' + esc(new Date(R.signeLe).toLocaleString('fr-CA')) + '<br>Empreinte de la demande : ' + esc(R.empreinte) + '</div></div>';
+    $('sigprint').style.display = '';
+    $('finrh').style.display = '';
+    $('finrh').innerHTML = '<div class="okb"><b>Merci ! Votre signature est transmise à ' + esc(C.entreprise || 'l\'entreprise') + '</b> (reçue le ' + esc(new Date((o && o.repondu_le) || Date.now()).toLocaleString('fr-CA')) + '). Vous n\'avez rien à renvoyer.<br>Gardez une copie pour vos dossiers :</div><button class="bt pri" type="button" id="imprimerh">Imprimer ou enregistrer en PDF</button>';
+    $('imprimerh').onclick = function () { window.print(); };
   }
   demarrer();
 })();
