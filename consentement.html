@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="fr-CA">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="referrer" content="no-referrer">
+<meta name="robots" content="noindex, nofollow">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; connect-src 'self' https://kupibvsswdxpgvnflmsd.supabase.co; base-uri 'none'; form-action 'none'">
+<title>EBAX PRO — Relier Claude</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%2064%2064%22%3E%3Crect%20width%3D%2264%22%20height%3D%2264%22%20fill%3D%22%23211F1F%22%2F%3E%3Cpath%20d%3D%22M14%2016h36v8H22v4h24v8H22v4h28v8H14z%22%20fill%3D%22%23E50E29%22%2F%3E%3C%2Fsvg%3E">
+<!--
+  JH Estimation Pro V96 · lot 9 (mcpel, 6 déc. 2026) : page d'AUTORISATION du connecteur en ligne de Claude (serveur OAuth 2.1
+  de Supabase Auth). Jay (5 déc.) : « chaque utilisateur se connecte lui-même à son compte claude une fois ».
+  Publiée à côté de la page de connexion (https://jhoulecrjh.github.io/jh-estimation-pro-app/consentement.html) : c'est le
+  « chemin d'autorisation » réglé dans Supabase (Authentication › OAuth Server), combiné à la Site URL.
+  - Supabase y envoie la personne avec ?authorization_id=… quand elle clique « Connecter » dans Claude.
+  - Session : celle de la page de connexion du lien web et du logiciel (même origine, « jh92_sb_session », sessionStorage ou
+    localStorage), renouvelée au même endroit au besoin ; sinon une petite carte courriel + mot de passe envoyée DIRECTEMENT
+    à Supabase Auth (gardée en mémoire seulement, rien d'écrit, rien dans la console).
+  - Détails : GET /auth/v1/oauth/authorizations/<id> (application, portées, compte).
+  - « Autoriser » : public.assistant_relier(<nom de l'application>) (supabase\v96_assistant.sql : refus si l'Assistant n'est pas
+    coché pour la personne) PUIS POST /auth/v1/oauth/authorizations/<id>/consent { action: 'approve' } et redirection vers
+    l'adresse rendue (retour à Claude avec le code). « Refuser » : même point d'accès, { action: 'deny' }.
+  - Assistant pas activé : message clair et « Refuser » seulement. Aucune librairie chargée d'un autre site.
+-->
+<style>
+:root{--ln-s:#211F1F;--ln-a:#E50E29;--ln-b:#E50E29}
+html,body{margin:0;min-height:100%;font-family:"Segoe UI",system-ui,-apple-system,Arial,sans-serif}
+body{min-height:100vh;display:flex;align-items:center;justify-content:center;background:var(--ln-s);background-image:linear-gradient(120deg,rgba(255,255,255,.06) 0%,rgba(255,255,255,0) 45%),linear-gradient(300deg,color-mix(in srgb,var(--ln-a) 38%,transparent) 0%,transparent 42%)}
+.cs-carte{width:min(460px,92vw);background:#fff;border-radius:4px;box-shadow:0 20px 60px rgba(0,0,0,.45);padding:24px 30px 20px;color:var(--ln-s);border-top:5px solid var(--ln-a);margin:24px 0;box-sizing:border-box}
+.cs-carte h1{font-size:21px;margin:0 0 2px;font-weight:800;letter-spacing:.6px;color:var(--ln-s);text-align:center}
+.cs-sous{font-size:13px;color:#5B5E63;margin-bottom:16px;text-align:center}
+.cs-titre{font-size:16px;font-weight:700;margin:4px 0 10px;line-height:1.35}
+.cs-l{display:grid;grid-template-columns:118px 1fr;gap:6px 10px;font-size:13.5px;margin:0 0 12px;padding:10px 12px;background:#F4F4F5;border-left:3px solid var(--ln-a)}
+.cs-l dt{color:#5B5E63;font-weight:600}.cs-l dd{margin:0;color:#1A1A1A;word-break:break-word}
+.cs-p{font-size:13.5px;line-height:1.5;color:#2F3237;margin:8px 0}
+.cs-p ul{margin:4px 0 0;padding-left:18px}
+.cs-note{font-size:12.5px;line-height:1.45;color:#45484D;background:#FFF8E6;border-left:3px solid #B7791F;padding:8px 10px;margin:10px 0}
+.cs-stop{font-size:13.5px;line-height:1.5;color:#7A0012;background:#FDECEE;border-left:3px solid #B3001B;padding:10px 12px;margin:10px 0}
+.cs-carte label{display:block;font-size:12.5px;color:#45484D;margin:10px 0 4px;font-weight:600}
+.cs-carte input{width:100%;box-sizing:border-box;padding:10px 12px;border:1px solid #C9CBCF;border-radius:2px;font-size:14px;color:#1A1A1A;background:#fff}
+.cs-carte input:focus{outline:2px solid var(--ln-s);outline-offset:1px;border-color:var(--ln-s)}
+.cs-btns{display:flex;gap:10px;margin-top:16px}
+.cs-btn{flex:1;padding:11px;border:0;border-radius:2px;background:var(--ln-b);color:#fff;font-size:14.5px;font-weight:700;letter-spacing:.3px;cursor:pointer;font-family:inherit}
+.cs-btn.cs-sec{background:#fff;color:var(--ln-s);border:1px solid var(--ln-s)}
+.cs-btn:hover{filter:brightness(.92)}.cs-btn[disabled]{opacity:.6;cursor:wait}
+.cs-lien{background:none;border:0;padding:0;color:#45484D;text-decoration:underline;font-size:12.5px;cursor:pointer;font-family:inherit}
+.cs-err{min-height:18px;color:#B3001B;font-size:12.5px;margin-top:10px;line-height:1.4}
+.cs-attente{font-size:13.5px;color:#3A3D42;padding:14px 0 6px;text-align:center}
+.cs-pied{margin-top:14px;font-size:11.5px;color:#5B5E63;line-height:1.45;border-top:1px solid #E3E4E6;padding-top:10px}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<main class="cs-carte" id="cs">
+  <h1 id="csNom">EBAX PRO</h1>
+  <div class="cs-sous">Relier Claude à ton compte</div>
+  <div class="cs-attente" id="csAttente">Vérification…</div>
+
+  <!-- connexion (seulement si aucune session sur ce poste) : envoyée directement à Supabase Auth, gardée en mémoire seulement -->
+  <form id="csConnexion" hidden novalidate>
+    <div class="cs-p">Connecte-toi avec ton compte de JH Estimation Pro pour autoriser Claude.</div>
+    <label for="csCourriel">Courriel</label><input type="email" id="csCourriel" autocomplete="username" required>
+    <label for="csMdp">Mot de passe</label><input type="password" id="csMdp" autocomplete="current-password" required>
+    <div class="cs-btns"><button type="submit" class="cs-btn" id="csGo">Se connecter</button></div>
+  </form>
+
+  <!-- détails de l'autorisation -->
+  <section id="csDetails" hidden>
+    <div class="cs-titre" id="csQui">Claude demande l'accès à JH Estimation Pro</div>
+    <dl class="cs-l">
+      <dt>Application</dt><dd id="csApp">—</dd>
+      <dt>Ton compte</dt><dd id="csCompte">—</dd>
+      <dt>Accès demandé</dt><dd id="csPortees">—</dd>
+      <dt>Retour vers</dt><dd id="csRetour">—</dd>
+    </dl>
+    <div class="cs-p">Avec ton autorisation, Claude pourra, <b>avec tes droits seulement</b> :
+      <ul><li>lire les projets, le Take Off, les tâches et tes demandes à l'Assistant ;</li>
+      <li>déposer des propositions et des résultats dans ta Boîte de réception de l'Assistant.</li></ul>
+      Rien ne change dans le logiciel sans ton clic. Tu peux couper l'accès en tout temps (Claude › Paramètres › Connecteurs).</div>
+    <div class="cs-note" id="csNote" hidden></div>
+    <div class="cs-stop" id="csStop" hidden></div>
+    <div class="cs-btns">
+      <button type="button" class="cs-btn" id="csOui">Autoriser</button>
+      <button type="button" class="cs-btn cs-sec" id="csNon">Refuser</button>
+    </div>
+    <div style="margin-top:10px;text-align:center"><button type="button" class="cs-lien" id="csAutre">Ce n'est pas ton compte ? Utiliser un autre compte</button></div>
+  </section>
+
+  <!-- déjà autorisé, mais Assistant pas activé : on ne peut plus refuser chez Supabase -->
+  <section id="csDeja" hidden>
+    <div class="cs-stop" id="csDejaMsg"></div>
+    <div class="cs-btns"><button type="button" class="cs-btn cs-sec" id="csDejaGo">Retourner à Claude</button></div>
+  </section>
+
+  <div class="cs-err" id="csErr" role="alert"></div>
+  <div class="cs-pied">Mot de passe oublié ? Demande à un administrateur de le remettre à zéro. Cette page ne garde aucun mot de passe.</div>
+</main>
+<script>
+(function () {
+  'use strict';
+  /* page dans un cadre (clic piégé) : refusée */
+  if (window.top !== window.self) { document.body.textContent = 'Cette page ne s’ouvre pas dans un cadre.'; return; }
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* thème de la compagnie connu sur ce poste (le logiciel l'écrit dans « jh95-marque ») ; sinon EBAX PRO (comme la page de connexion) */
+  try {
+    var mq = JSON.parse(localStorage.getItem('jh95-marque') || 'null');
+    if (mq && typeof mq === 'object') {
+      var PAL = { ebax: ['#211F1F', '#E50E29'], jhe: ['#1A3A5C', '#52A431'], crjh: ['#2B2D42', '#6DC136'] };
+      var okc = function (h) { return typeof h === 'string' && /^#[0-9a-f]{6}$/i.test(h); };
+      var cc = mq.theme === 'perso' && mq.perso ? [mq.perso.sombre, mq.perso.accent] : PAL[mq.theme];
+      if (cc && okc(cc[0]) && okc(cc[1])) {
+        var lum = function (h) { var t = [1, 3, 5].map(function (i) { var x = parseInt(h.substr(i, 2), 16) / 255; return x <= 0.03928 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4); }); return 0.2126 * t[0] + 0.7152 * t[1] + 0.0722 * t[2]; };
+        var R = document.documentElement.style; R.setProperty('--ln-s', cc[0]); R.setProperty('--ln-a', cc[1]);
+        R.setProperty('--ln-b', 1.05 / (lum(cc[1]) + 0.05) >= 4.5 ? cc[1] : cc[0]);
+      }
+      if (mq.nom) { var nn = String(mq.nom).slice(0, 40); $('csNom').textContent = nn; document.title = nn + ' — Relier Claude'; }
+    }
+  } catch (e) { }
+
+  var PROD = { url: 'https://kupibvsswdxpgvnflmsd.supabase.co', cle: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imt1cGlidnNzd2R4cGd2bmZsbXNkIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTU0Mjk5MjgsImV4cCI6MjExMTAwNTkyOH0.JcSs4N_bbUe67kBpVVjHx3ALBzGeBTa99y8yTuCv8aU' };
+  var BANC = location.protocol.indexOf('http') === 0 && /^(127\.0\.0\.1|localhost)$/.test(location.hostname) && !!window.JH92_BANC;
+  var CFG = BANC ? { url: location.origin, cle: 'banc-cle-anon' } : PROD;
+  var K_SES = 'jh92_sb_session', DUREE = 12 * 3600000;
+  var AID = ''; try { AID = new URLSearchParams(location.search).get('authorization_id') || ''; } catch (e) { }
+  var S = null, D = null, ETAT = null;
+  var PORTEES = { email: 'ton courriel', openid: 'ton identité (OpenID)', profile: 'ton nom (profil)', phone: 'ton numéro de téléphone' };
+
+  function erreur(t) { $('csErr').textContent = t || ''; }
+  function voir(id) { ['csAttente', 'csConnexion', 'csDetails', 'csDeja'].forEach(function (x) { $(x).hidden = x !== id; }); }
+  function attente(t) { $('csAttente').textContent = t; voir('csAttente'); }
+  function occupe(b) { ['csOui', 'csNon', 'csGo', 'csAutre'].forEach(function (x) { if ($(x)) $(x).disabled = !!b; }); }
+  function arret(t) { voir(null); erreur(t); }
+
+  /* session : même format et même place que la page de connexion et le logiciel (v92_supabase_end.js) */
+  function lireSes() {
+    var L = [['session', sessionStorage], ['local', localStorage]];
+    for (var i = 0; i < L.length; i++) {
+      try {
+        var o = JSON.parse(L[i][1].getItem(K_SES) || 'null');
+        if (!o || !o.refresh_token) continue;
+        if (o.reste && Date.now() - (+o.t || 0) > DUREE) continue;
+        o.place = L[i][0]; return o;
+      } catch (e) { }
+    }
+    return null;
+  }
+  /* renouvelée : réécrite AU MÊME ENDROIT (le jeton de renouvellement change à chaque fois) ; connexion par la carte : en mémoire seulement */
+  function poserSes(j, vieux) {
+    var o = { access_token: j.access_token, refresh_token: j.refresh_token, expires_at: j.expires_at || (Math.floor(Date.now() / 1000) + (j.expires_in || 3600)),
+      email: String((j.user && j.user.email) || (vieux && vieux.email) || '').toLowerCase(), t: (vieux && vieux.t) || Date.now(), reste: !!(vieux && vieux.reste) };
+    var place = vieux ? vieux.place : null;
+    if (place) { try { var st = place === 'local' ? localStorage : sessionStorage; var c = Object.assign({}, o); st.setItem(K_SES, JSON.stringify(c)); } catch (e) { } }
+    o.place = place; return o;
+  }
+  async function appel(methode, chemin, corps, jeton) {
+    var r, h = { apikey: CFG.cle, Authorization: 'Bearer ' + (jeton || CFG.cle) };
+    if (corps !== undefined) h['Content-Type'] = 'application/json';
+    try { r = await fetch(CFG.url + chemin, { method: methode, cache: 'no-store', headers: h, body: corps === undefined ? undefined : JSON.stringify(corps) }); }
+    catch (e) { var x = new Error('Supabase est injoignable : vérifie la connexion Internet.'); x.reseau = true; throw x; }
+    var j = null; try { j = await r.json(); } catch (e) { }
+    if (!r.ok) { var y = new Error((j && (j.message || j.msg || j.error_description || j.error)) || ('erreur ' + r.status)); y.status = r.status; y.code = j && (j.code || j.error_code || j.error); throw y; }
+    return j;
+  }
+  async function sessionValide() {
+    var s = S || lireSes(); if (!s) return null;
+    if (!s.expires_at || s.expires_at * 1000 - Date.now() < 90000) {
+      try { s = poserSes(await appel('POST', '/auth/v1/token?grant_type=refresh_token', { refresh_token: s.refresh_token }), s); }
+      catch (e) { if (e.reseau) throw e; return null; }
+    }
+    S = s; return s;
+  }
+  var api = async function (methode, chemin, corps) { var s = await sessionValide(); if (!s) { var e = new Error('session'); e.session = true; throw e; } return appel(methode, chemin, corps, s.access_token); };
+
+  function montrerConnexion(raison) {
+    S = null; occupe(false); voir('csConnexion'); erreur(raison || '');
+    setTimeout(function () { $('csCourriel').focus(); }, 50);
+  }
+  $('csConnexion').addEventListener('submit', async function (ev) {
+    ev.preventDefault();
+    var c = $('csCourriel').value.trim().toLowerCase(), m = $('csMdp').value;
+    if (!c || !m) { erreur('Entre ton courriel et ton mot de passe.'); return; }
+    occupe(true); erreur('');
+    try { var j = await appel('POST', '/auth/v1/token?grant_type=password', { email: c, password: m }); S = poserSes(j, null); S.email = S.email || c; }
+    catch (e) { occupe(false); erreur(e.reseau ? e.message : (e.code === 'invalid_credentials' || e.status === 400 ? 'Courriel ou mot de passe incorrect.' : 'Connexion refusée : ' + e.message)); return; }
+    finally { $('csMdp').value = ''; }
+    charger();
+  });
+  $('csAutre').addEventListener('click', function () { montrerConnexion(''); });
+
+  function aller(url, t) {
+    var u = null; try { u = new URL(url); } catch (e) { }
+    if (!u || !/^https?:$/.test(u.protocol)) { arret('Adresse de retour invalide : recommence depuis Claude.'); return; }
+    attente(t || 'Retour à Claude…'); location.assign(u.href);
+  }
+  async function relier(nomApp) { return api('POST', '/rest/v1/rpc/assistant_relier', { p_client: String(nomApp || 'Claude').slice(0, 200) }); }
+  function messageRelier(e) {
+    if (e && (e.status === 404 || e.code === 'PGRST202')) return 'Le connecteur de Claude n’est pas encore installé au complet dans JH Estimation Pro (fonction assistant_relier absente) : avertis un administrateur.';
+    return (e && e.message) || 'Liaison refusée.';
+  }
+
+  async function charger() {
+    erreur(''); attente('Lecture de la demande d’autorisation…');
+    try { D = await api('GET', '/auth/v1/oauth/authorizations/' + encodeURIComponent(AID)); }
+    catch (e) {
+      if (e.session || e.status === 401 || e.status === 403) { montrerConnexion(S ? 'Ta session a expiré : reconnecte-toi.' : ''); return; }
+      if (e.status === 404 || e.status === 400 || e.status === 410) { arret('Cette demande d’autorisation a expiré ou a déjà servi. Recommence depuis Claude : Paramètres › Connecteurs › JH Estimation Pro › Connecter.'); return; }
+      arret(e.message); return;
+    }
+    /* déjà autorisée chez Supabase : on note la liaison, puis retour à Claude */
+    if (D && !D.authorization_id && D.redirect_url) {
+      try { await relier('Claude'); aller(D.redirect_url); }
+      catch (e) { voir('csDeja'); $('csDejaMsg').textContent = messageRelier(e) + ' Claude est déjà autorisé chez Supabase, mais chaque outil refusera tant que ce n’est pas réglé.'; $('csDejaGo').onclick = function () { aller(D.redirect_url); }; }
+      return;
+    }
+    if (!D || !D.authorization_id) { arret('Réponse inattendue de Supabase : recommence depuis Claude.'); return; }
+    try { ETAT = await api('POST', '/rest/v1/rpc/assistant_etat', {}); } catch (e) { ETAT = null; }
+    var cl = D.client || {}, nomApp = cl.name || 'Une application';
+    $('csQui').textContent = nomApp + ' demande l’accès à JH Estimation Pro';
+    var hote = ''; try { hote = cl.uri ? new URL(cl.uri).host : ''; } catch (e) { }
+    $('csApp').textContent = nomApp + (hote ? ' (' + hote + ')' : '');
+    var courriel = (D.user && D.user.email) || (S && S.email) || '';
+    $('csCompte').textContent = (ETAT && ETAT.nom ? ETAT.nom + ' · ' : '') + (courriel || '—');
+    var P = String(D.scope || '').split(/\s+/).filter(Boolean);
+    $('csPortees').textContent = P.length ? P.map(function (x) { return PORTEES[x] || x; }).join(', ') : 'ton courriel';
+    var ret = ''; try { ret = D.redirect_uri ? new URL(D.redirect_uri).host : ''; } catch (e) { }
+    $('csRetour').textContent = ret || '—';
+    var note = '';
+    if (ETAT && ETAT.statut === 'echu') note = 'Ta liaison avait plus de 30 jours sans usage : « Autoriser » la refait.';
+    if (ETAT && ETAT.statut === 'coupe') note = 'Un administrateur avait coupé l’accès de Claude à ton compte : « Autoriser » le rétablit.';
+    if (ETAT && ETAT.statut === 'relie') note = 'Ton compte est déjà relié : « Autoriser » renouvelle la liaison.';
+    $('csNote').textContent = note; $('csNote').hidden = !note;
+    var pasActif = ETAT && ETAT.actif === false;
+    $('csStop').hidden = !pasActif;
+    $('csStop').textContent = pasActif ? 'L’Assistant n’est pas activé pour ton compte : demande à un administrateur de cocher « Assistant » dans Paramètres › Assistant · comptes Claude. Ensuite, recommence « Connecter » dans Claude.' : '';
+    $('csOui').hidden = !!pasActif;
+    occupe(false); voir('csDetails');
+  }
+
+  async function decider(action) {
+    occupe(true); erreur('');
+    if (action === 'approve') {
+      attente('Liaison de ton compte…');
+      try { ETAT = await relier((D.client && D.client.name) || 'Claude'); }
+      catch (e) {
+        voir('csDetails'); occupe(false);
+        if (e.session) { montrerConnexion('Ta session a expiré : reconnecte-toi.'); return; }
+        $('csStop').textContent = messageRelier(e); $('csStop').hidden = false; $('csOui').hidden = true; return;
+      }
+    }
+    attente(action === 'approve' ? 'Autorisation…' : 'Refus…');
+    var r;
+    try { r = await api('POST', '/auth/v1/oauth/authorizations/' + encodeURIComponent(AID) + '/consent', { action: action }); }
+    catch (e) { voir('csDetails'); occupe(false); erreur(e.session ? 'Ta session a expiré : reconnecte-toi.' : 'Supabase a refusé : ' + e.message + ' (recommence depuis Claude si la demande a expiré).'); return; }
+    if (!r || !r.redirect_url) { arret('Réponse inattendue de Supabase (pas d’adresse de retour) : recommence depuis Claude.'); return; }
+    aller(r.redirect_url, action === 'approve' ? 'C’est fait : retour à Claude…' : 'Refusé : retour à Claude…');
+  }
+  $('csOui').addEventListener('click', function () { decider('approve'); });
+  $('csNon').addEventListener('click', function () { decider('deny'); });
+
+  (async function () {
+    if (!/^[A-Za-z0-9_-]{1,200}$/.test(AID)) { arret('Adresse incomplète (authorization_id manquant). Recommence depuis Claude : Paramètres › Connecteurs › JH Estimation Pro › Connecter.'); return; }
+    try { if (!(await sessionValide())) { montrerConnexion(''); return; } }
+    catch (e) { arret(e.message); return; }
+    charger();
+  })();
+})();
+</script>
+</body>
+</html>
